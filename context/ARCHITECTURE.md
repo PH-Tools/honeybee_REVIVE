@@ -116,6 +116,21 @@ request (`honeybee_REVIVE_grasshopper`) adds the inside-face variable.
 
 Guarded by `tests/test_honeybee_revive/output/test_envelope_details.py`.
 
+## AirBoundary faces and per-zone results
+
+EnergyPlus merges every zone pair joined by a `Construction:AirBoundary` into one solar and
+radiant enclosure: transmitted solar is spread over the surfaces of all the joined zones, and
+their interior surfaces exchange longwave as one room. A model that uses Honeybee `AirBoundary`
+faces for a stair or any other inter-zone opening therefore cannot show floor-by-floor
+differences in an outage run. On the one model where this was measured (2026-10-30), the joined
+zones tracked within about 0.3 to 1 K whatever `air_mixing_per_area` was set to, and Honeybee's
+default air-wall mixing (0.1 m³/s·m²) was the smaller part of the effect.
+
+Where per-zone outage results are the deliverable, model the opening as an ordinary interior
+Floor/RoofCeiling pair and add any stair air exchange explicitly (`ZoneMixing` from a measure). To
+check an existing model, search the HBJSON for `"face_type": "AirBoundary"` and the SQL for one
+`Solar Enclosure` key shared by several zones.
+
 ## Serialization
 
 Model objects implement `to_dict()`/`from_dict()` with backward-compatible deserialization — see `CODING_STANDARDS.md`.
