@@ -125,4 +125,25 @@ def test_an_unpublished_tag_is_built_and_published_but_not_pushed():
         assert f"\n        if: {new} || {recovery}\n" in steps[name]
     assert f"\n        if: {new}\n" in steps["Push version commit and tag"]
     assert "skip-existing: ${{ " + recovery + " }}" in steps["Publish to PyPI"]
-    assert "UNPUBLISHED_TAG: ${{ steps.unpublished.outputs.tag }}" in steps["Determine version bump"]
+    assert f"\n        if: {recovery}\n" in steps["Check out the unpublished tag"]
+
+
+@pytest.mark.parametrize(
+    "step, line",
+    [
+        ("Find a tag that is not on PyPI", "id: unpublished"),
+        ("Find a tag that is not on PyPI", "LATEST_TAG: ${{ steps.sync.outputs.latest_tag }}"),
+        ("Determine version bump", "UNPUBLISHED_TAG: ${{ steps.unpublished.outputs.tag }}"),
+        ("Check out the unpublished tag", "TAG: ${{ steps.unpublished.outputs.tag }}"),
+        (
+            "Create GitHub Release",
+            "tag_name: ${{ steps.unpublished.outputs.tag || format('v{0}', steps.bump.outputs.new_version) }}",
+        ),
+    ],
+)
+def test_the_unpublished_tag_reaches_each_step_that_needs_it(step, line):
+    assert line in [text.strip() for text in _steps()[step].splitlines()]
+
+
+def test_no_step_of_the_release_job_ignores_a_failure():
+    assert "continue-on-error" not in WORKFLOW.read_text(encoding="utf-8")
